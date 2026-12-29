@@ -103,6 +103,8 @@ input[type=search], input[type=password] { width: 100%; padding: 10px; font-size
 .acclist .item.off .nm b { color: var(--muted); }
 .acclist .item select { width: auto; max-width: 130px; padding: 6px; font-size: 14px; }
 .acclist .item input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--accent); flex: none; }
+.acclist .item.saving { opacity: .55; }
+.acclist .item.saving select, .acclist .item.saving input, .acclist .item.saving button { pointer-events: none; }
 .acclist .empty { padding: 16px 0; text-align: center; }
 .privhead { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 4px 0 12px; }
 .privhead .seg { flex: 1; max-width: 420px; }
@@ -167,10 +169,6 @@ table.det tr.zero td { color: #a5a5ae; }
   .accgrid { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 16px; align-items: start; }
   .accside { position: sticky; top: 12px; }
   .accgrid .card { margin-bottom: 16px; }
-  .acclist { column-count: 2; column-gap: 28px; }
-  .acclist .item { break-inside: avoid; }
-  .acclist .item:first-child { border-top: 1px solid var(--line); }
-  .acclist .item:nth-child(1) { border-top: 0; }
   .sgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
   .sgrid .span2 { grid-column: span 2; }
   .sgrid .span3 { grid-column: 1 / -1; }
@@ -181,9 +179,6 @@ table.det tr.zero td { color: #a5a5ae; }
   .barlabels .sh { display: none; }
   .barlabels .lg { display: inline; }
   .pwform { grid-template-columns: 1fr 1fr auto; }
-}
-@media (min-width: 900px) and (max-width: 1150px) {
-  .acclist { column-count: 1; }
 }
 
 /* Etiqueta de entorno (p. ej. PRUEBA) */

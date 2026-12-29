@@ -70,12 +70,16 @@ var Contab = (function () {
     if (initPromise && isPrivateOpen() && !st.summary && st.vista === 'resumen') loadSummary();
   }
 
+  var shownMonth = null;
   async function loadMonth() {
     var key = curKey();
-    $('accList').innerHTML = '<p class="muted empty">Cargando…</p>';
+    // Solo se muestra «Cargando…» al cambiar de mes; si no, la lista se queda como está.
+    if (shownMonth !== key) $('accList').innerHTML = '<p class="muted empty">Cargando…</p>';
     var d = await api('accMonth', { mes: key });
     if (key !== curKey()) return; // el usuario ya cambió de mes
-    st.movs = d.movimientos;
+    var pendientes = st.movs.filter(function (m) { return m.saving && m.mes === key; });
+    st.movs = d.movimientos.concat(pendientes);
+    shownMonth = key;
     renderTipos();
     renderList();
   }
@@ -171,24 +175,25 @@ var Contab = (function () {
       talla: st.tipo === 'merch' ? $('accTalla').value : '',
       activo: st.tipo === 'merch' ? true : $('accActivo').checked
     };
-    var btn = $('accAddBtn');
-    btn.disabled = true;
-    btn.textContent = 'Guardando…';
+    // Se añade a la lista al momento y se guarda por detrás: se puede seguir apuntando sin esperar.
+    var temp = Object.assign({ id: 'tmp' + Date.now(), saving: true }, mov);
+    st.movs.push(temp);
+    $('accNombre').value = '';
+    $('accTalla').value = '';
+    $('accActivo').checked = false;
+    $('accNombre').focus();
+    renderTipos();
+    renderList();
     try {
-      await api('accAdd', { mov: mov });
-      toast(nombre + ' añadido a ' + MESES_LARGO[st.mes - 1]);
-      $('accNombre').value = '';
-      $('accTalla').value = '';
-      $('accActivo').checked = false;
-      $('accNombre').focus();
-      await loadMonth();
+      var r = await api('accAdd', { mov: mov });
+      Object.assign(temp, r.mov, { saving: false });
       refreshSummarySoon();
     } catch (err) {
-      toast(err.message, true);
-    } finally {
-      btn.disabled = false;
-      btn.textContent = 'Añadir';
+      st.movs = st.movs.filter(function (x) { return x !== temp; });
+      toast('No se ha guardado ' + nombre + ': ' + err.message, true);
+      if (!$('accNombre').value) $('accNombre').value = nombre;
     }
+    if (mov.mes === curKey()) { renderTipos(); renderList(); }
   };
 
   /* ---------- Lista del mes ---------- */
@@ -208,10 +213,10 @@ var Contab = (function () {
     }
     $('accList').innerHTML = list.map(function (m) {
       var n = all.indexOf(m) + 1;
-      return '<div class="item' + (!merch && !m.activo ? ' off' : '') + '" data-id="' + esc(m.id) + '">' +
+      return '<div class="item' + (!merch && !m.activo ? ' off' : '') + (m.saving ? ' saving' : '') + '" data-id="' + esc(m.id) + '">' +
         '<span class="num">' + n + '</span>' +
         '<div class="nm"><b data-act="rename" title="Toca para corregir el nombre">' + esc(m.nombre) + '</b>' +
-        (merch ? '<span>' + (m.talla ? 'Talla ' + esc(m.talla) : 'Sin talla') + '</span>' : '<span>' + (m.activo ? 'Activo' : 'No activo') + '</span>') + '</div>' +
+        (m.saving ? '<span>Guardando…</span>' : merch ? '<span>' + (m.talla ? 'Talla ' + esc(m.talla) : 'Sin talla') + '</span>' : '<span>' + (m.activo ? 'Activo' : 'No activo') + '</span>') + '</div>' +
         '<select data-act="concepto" aria-label="' + (merch ? 'Producto' : 'Tarifa') + '">' + options(st.tipo, m.conceptoId) + '</select>' +
         (merch ? '' : '<input type="checkbox" data-act="activo" title="Activo en Wodbuster" aria-label="Activo en Wodbuster"' + (m.activo ? ' checked' : '') + '>') +
         '<button type="button" class="small danger" data-act="del" aria-label="Borrar">✕</button></div>';
@@ -236,7 +241,7 @@ var Contab = (function () {
 
   $('accList').onchange = function (e) {
     var item = e.target.closest('.item');
-    if (!item) return;
+    if (!item || item.classList.contains('saving')) return;
     var m = movById(item.dataset.id);
     if (e.target.dataset.act === 'activo') update(m, { activo: e.target.checked }, m.nombre + (e.target.checked ? ': activo' : ': inactivo'));
     if (e.target.dataset.act === 'concepto') update(m, { conceptoId: e.target.value }, 'Cambiado a ' + concepto(e.target.value).nombre);
@@ -245,7 +250,7 @@ var Contab = (function () {
   $('accList').onclick = async function (e) {
     var el = e.target.closest('[data-act]');
     var item = e.target.closest('.item');
-    if (!el || !item) return;
+    if (!el || !item || item.classList.contains('saving')) return;
     var m = movById(item.dataset.id);
     if (el.dataset.act === 'rename') {
       var nuevo = prompt('Nombre', m.nombre);
