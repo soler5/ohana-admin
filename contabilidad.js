@@ -9,9 +9,14 @@ var Contab = (function () {
   var eur = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' });
 
   var now = new Date();
+  // Los atletas pagan a final de mes: desde el día 20 se apunta ya en el mes siguiente.
+  var DIA_CAMBIO = 20;
+  var alta = new Date(now.getFullYear(), now.getMonth() + (now.getDate() >= DIA_CAMBIO ? 1 : 0), 1);
+  var ALTA = { anio: alta.getFullYear(), mes: alta.getMonth() + 1,
+    nombre: now.getDate() >= DIA_CAMBIO ? 'Mes siguiente' : 'Este mes' };
   var st = {
-    anio: now.getFullYear(),
-    mes: now.getMonth() + 1,     // 1..12
+    anio: ALTA.anio,
+    mes: ALTA.mes,               // 1..12
     tipo: 'cuota',
     conceptos: [],
     tienePassword: false,
@@ -88,13 +93,14 @@ var Contab = (function () {
 
   // El periodo es el mismo en las dos pestañas (cada una tiene su selector ‹ mes ›).
   function renderYear() {
-    var esHoy = st.anio === now.getFullYear() && st.mes === now.getMonth() + 1;
+    var esHoy = st.anio === ALTA.anio && st.mes === ALTA.mes;
     var nombre = MESES_LARGO[st.mes - 1];
-    var html = (esHoy ? '<b>Este mes</b> · ' : '') + nombre.charAt(0).toUpperCase() + nombre.slice(1) + ' ' + st.anio;
+    var html = (esHoy ? '<b>' + ALTA.nombre + '</b> · ' : '') + nombre.charAt(0).toUpperCase() + nombre.slice(1) + ' ' + st.anio;
     ['acc', 'adm'].forEach(function (p) {
       $(p + 'MonthTitle').innerHTML = html;
       $(p + 'MonthPick').value = curKey();
       $(p + 'NowMonth').classList.toggle('hidden', esHoy);
+      $(p + 'NowMonth').textContent = ALTA.nombre;
     });
   }
 
@@ -117,7 +123,7 @@ var Contab = (function () {
   ['acc', 'adm'].forEach(function (p) {
     $(p + 'PrevMonth').onclick = function () { moveMonth(-1); };
     $(p + 'NextMonth').onclick = function () { moveMonth(1); };
-    $(p + 'NowMonth').onclick = function () { selectMonth(now.getFullYear(), now.getMonth() + 1); };
+    $(p + 'NowMonth').onclick = function () { selectMonth(ALTA.anio, ALTA.mes); };
     $(p + 'MonthPick').onchange = function () {
       var v = this.value.split('-');
       if (v.length === 2) selectMonth(+v[0], +v[1]);
