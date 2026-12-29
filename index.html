@@ -22,8 +22,18 @@
   <section id="login" class="card">
     <img src="logo.png" alt="Ohana Bear Box" class="logo">
     <h2>Acceso</h2>
-    <p class="muted">Entra con una cuenta de Google autorizada.</p>
     <div id="gbtn"></div>
+    <div class="ordiv"><span>o</span></div>
+    <form id="loginForm" class="loginform">
+      <label for="loginRol">Entrar como</label>
+      <select id="loginRol">
+        <option value="coach">Coach</option>
+        <option value="boss">Boss</option>
+      </select>
+      <label for="loginPass">Contraseña</label>
+      <input type="password" id="loginPass" autocomplete="current-password" required>
+      <button type="submit" class="primary">Entrar</button>
+    </form>
   </section>
 
     <div id="app" class="hidden">
@@ -152,23 +162,9 @@
     </div>
 
     <div id="tabAdmin" class="hidden">
-      <section class="card mod lockcard" id="accLockCard">
-        <div class="modhead"><span class="ico">🔒</span><div><h2>Administración</h2><small id="accLockMsg">Totales, gráficas, tarifas y precios. Necesita la contraseña de administración.</small></div></div>
-        <form id="accUnlockForm" class="row">
-          <input type="password" id="accPass" class="grow" placeholder="Contraseña" autocomplete="current-password">
-          <button type="submit" class="primary">Abrir</button>
-        </form>
-        <form id="accCreatePassForm" class="hidden">
-          <label for="accNewPass1">Crea la contraseña de administración (mínimo 6 caracteres)</label>
-          <input type="password" id="accNewPass1" autocomplete="new-password">
-          <label for="accNewPass2">Repítela</label>
-          <input type="password" id="accNewPass2" autocomplete="new-password">
-          <div class="actions"><button type="submit" class="primary">Crear contraseña</button></div>
-        </form>
-      </section>
 
       <!-- Zona protegida -->
-      <div id="accPrivate" class="hidden">
+      <div id="accPrivate">
         <section class="card periodcard" id="admPeriodCard">
           <div class="daynav monthnav">
               <button type="button" id="admPrevMonth" aria-label="Mes anterior">‹</button>
@@ -185,7 +181,6 @@
             <button type="button" data-v="resumen" class="on">📊 Resumen</button>
             <button type="button" data-v="config">⚙️ Configuración</button>
           </div>
-          <button type="button" class="small" id="accLockBtn">🔒 Cerrar</button>
         </div>
 
         <div id="accResumen"></div>
@@ -194,7 +189,7 @@
           <div id="accConfigLists" class="sgrid cols3"></div>
           <div class="sgrid cols2">
           <section class="card mod">
-            <div class="modhead"><span class="ico">👤</span><div><h2>Cuentas con acceso</h2><small>Quién puede entrar en el panel. Solo el propietario puede añadir o quitar.</small></div></div>
+            <div class="modhead"><span class="ico">👤</span><div><h2>Cuentas de Google con acceso</h2><small>Entran con «Iniciar sesión con Google». El propietario entra como boss; el resto, como coach.</small></div></div>
             <div id="admins" class="muted">Cargando…</div>
             <form id="addAdminForm" class="hidden">
               <label for="newAdmin">Añadir cuenta de Google</label>
@@ -205,10 +200,14 @@
             </form>
           </section>
           <section class="card mod">
-            <div class="modhead"><span class="ico">🔑</span><div><h2>Contraseña de administración</h2><small>Mínimo 6 caracteres</small></div></div>
-            <form id="accChangePassForm" class="pwform">
-              <input type="password" id="accChPass1" placeholder="Nueva contraseña" autocomplete="new-password">
-              <input type="password" id="accChPass2" placeholder="Repite la nueva contraseña" autocomplete="new-password">
+            <div class="modhead"><span class="ico">🔑</span><div><h2>Contraseñas de acceso</h2><small>Al cambiar una, quien haya entrado con ella tendrá que volver a entrar. Mínimo 6 caracteres.</small></div></div>
+            <form id="rolePassForm" class="pwform">
+              <select id="rpRol" aria-label="Rol">
+                <option value="coach">Coach</option>
+                <option value="boss">Boss</option>
+              </select>
+              <input type="password" id="rpPass1" placeholder="Nueva contraseña" autocomplete="new-password">
+              <input type="password" id="rpPass2" placeholder="Repite la nueva contraseña" autocomplete="new-password">
               <button type="submit">Cambiar contraseña</button>
             </form>
           </section>

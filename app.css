@@ -6,7 +6,13 @@
   header h1 img { width: 40px; height: 40px; }
   #login { text-align: center; }
   #login .logo { width: 120px; height: 120px; display: block; margin: 4px auto 8px; }
-  #gbtn { display: flex; justify-content: center; }
+  #login { max-width: 420px; margin: 24px auto; }
+#gbtn { display: flex; justify-content: center; min-height: 44px; margin-top: 8px; }
+.ordiv { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; margin: 14px 0 2px; }
+.ordiv::before, .ordiv::after { content: ''; flex: 1; border-top: 1px solid var(--line); }
+.loginform { display: grid; gap: 6px; text-align: left; margin-top: 8px; }
+.loginform label { margin: 6px 0 0; }
+.loginform button { margin-top: 12px; padding: 12px; font-size: 16px; }
   header small { color: #bbb; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   main { max-width: 640px; margin: 0 auto; padding: 12px; }
   .card { background: var(--card); border-radius: 12px; padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
@@ -171,16 +177,16 @@ table.det tr.zero td { color: #a5a5ae; }
   .accgrid .card { margin-bottom: 16px; }
   .sgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
   .sgrid .span2 { grid-column: span 2; }
+  .sgrid .span3 { grid-column: 1 / -1; }
   .sgrid.cols2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sgrid.cols2 .pwform { grid-template-columns: 1fr; }
-  .sgrid .span3 { grid-column: 1 / -1; }
   .kpis { grid-template-columns: repeat(4, 1fr); gap: 12px; }
   .kpi b { font-size: 26px; }
   .bars { height: 240px; gap: 10px; }
   .barlabels { gap: 10px; }
   .barlabels .sh { display: none; }
   .barlabels .lg { display: inline; }
-  .pwform { grid-template-columns: 1fr 1fr auto; }
+  .pwform { grid-template-columns: 160px 1fr 1fr auto; }
 }
 
 /* Etiqueta de entorno (p. ej. PRUEBA) */

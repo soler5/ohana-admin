@@ -1,6 +1,6 @@
 // Pestañas «Tarifas de atletas» y «Administración».
 // - Tarifas de atletas (coaches incluidos): apuntar atletas de cuotas, drop y merch & drinks por mes.
-// - Administración: resumen y configuración, solo con la contraseña de administración (la comprueba el servidor).
+// - Administración: resumen y configuración, solo para el boss (lo comprueba el servidor).
 
 var Contab = (function () {
   var MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
@@ -19,7 +19,6 @@ var Contab = (function () {
     mes: ALTA.mes,               // 1..12
     tipo: 'cuota',
     conceptos: [],
-    tienePassword: false,
     movs: [],
     summary: null,
     config: null,
@@ -35,22 +34,6 @@ var Contab = (function () {
     return MESES_LARGO[+p[1] - 1] + ' ' + p[0];
   }
 
-  /* ---------- Sesión de administración (token del servidor, 30 min) ---------- */
-
-  function getToken() {
-    var t = sessionStorage.getItem('accToken');
-    var exp = +sessionStorage.getItem('accTokenExp') || 0;
-    return t && Date.now() < exp ? t : null;
-  }
-  function setToken(r) {
-    sessionStorage.setItem('accToken', r.token);
-    sessionStorage.setItem('accTokenExp', String(Date.now() + (r.segundos - 30) * 1000));
-  }
-  function clearToken() {
-    sessionStorage.removeItem('accToken');
-    sessionStorage.removeItem('accTokenExp');
-  }
-
   /* ---------- Carga ---------- */
 
   // Las dos pestañas comparten datos: se cargan una sola vez.
@@ -62,14 +45,15 @@ var Contab = (function () {
   async function doInit() {
     var d = await api('accCatalog');
     st.conceptos = d.conceptos;
-    st.tienePassword = d.tienePassword;
     renderYear();
     renderTipos();
     renderAddForm();
-    renderLock();
     await loadMonth();
-    if (getToken()) showPrivate();
+    if (isPrivateOpen()) showVista(st.vista);
   }
+
+  // Administración (resumen y configuración) solo para el boss; el servidor también lo comprueba.
+  function isPrivateOpen() { return isBoss; }
 
   function onShowAdmin() {
     if (initPromise && isPrivateOpen() && !st.summary && st.vista === 'resumen') loadSummary();
@@ -276,79 +260,6 @@ var Contab = (function () {
     }
   };
 
-  /* ---------- Contraseña ---------- */
-
-  function renderLock() {
-    var open = isPrivateOpen();
-    $('accLockCard').classList.toggle('hidden', open);
-    $('accPrivate').classList.toggle('hidden', !open);
-    var crear = !st.tienePassword;
-    $('accUnlockForm').classList.toggle('hidden', crear);
-    $('accCreatePassForm').classList.toggle('hidden', !crear || !isOwner);
-    $('accLockMsg').textContent = crear
-      ? (isOwner ? 'Todavía no hay contraseña de administración. Créala para proteger totales, gráficas, tarifas y precios.'
-        : 'Todavía no hay contraseña de administración. El propietario debe crearla.')
-      : 'Totales, gráficas, tarifas y precios. Necesita la contraseña de administración.';
-  }
-
-  function isPrivateOpen() { return !!getToken(); }
-
-  $('accUnlockForm').onsubmit = async function (e) {
-    e.preventDefault();
-    var btn = this.querySelector('button');
-    btn.disabled = true;
-    try {
-      setToken(await api('accUnlock', { password: $('accPass').value }));
-      $('accPass').value = '';
-      showPrivate();
-    } catch (err) { toast(err.message, true); }
-    btn.disabled = false;
-  };
-
-  $('accCreatePassForm').onsubmit = async function (e) {
-    e.preventDefault();
-    var a = $('accNewPass1').value, b = $('accNewPass2').value;
-    if (a.length < 6) { toast('Mínimo 6 caracteres', true); return; }
-    if (a !== b) { toast('Las contraseñas no coinciden', true); return; }
-    try {
-      setToken(await api('accSetPassword', { nueva: a }));
-      st.tienePassword = true;
-      $('accNewPass1').value = $('accNewPass2').value = '';
-      toast('Contraseña creada');
-      showPrivate();
-    } catch (err) { toast(err.message, true); }
-  };
-
-  $('accChangePassForm').onsubmit = async function (e) {
-    e.preventDefault();
-    var a = $('accChPass1').value, b = $('accChPass2').value;
-    if (a.length < 6) { toast('Mínimo 6 caracteres', true); return; }
-    if (a !== b) { toast('Las contraseñas no coinciden', true); return; }
-    try {
-      setToken(await api('accSetPassword', { nueva: a, token: getToken() }));
-      $('accChPass1').value = $('accChPass2').value = '';
-      toast('Contraseña cambiada');
-    } catch (err) { toast(err.message, true); }
-  };
-
-  $('accLockBtn').onclick = function () {
-    var t = getToken();
-    if (t) api('accLock', { token: t }).catch(function () {});
-    lock();
-  };
-
-  function lock() {
-    clearToken();
-    st.summary = st.config = null;
-    $('accResumen').innerHTML = '';
-    $('accConfigLists').innerHTML = '';
-    renderLock();
-  }
-
-  function showPrivate() {
-    renderLock();
-    showVista(st.vista);
-  }
 
   function showVista(v) {
     st.vista = v;
@@ -377,7 +288,7 @@ var Contab = (function () {
     if (!isPrivateOpen()) return;
     if (!st.summary) $('accResumen').innerHTML = '<p class="muted">Cargando resumen…</p>';
     try {
-      st.summary = await api('accSummary', { token: getToken(), anio: String(st.anio) });
+      st.summary = await api('accSummary', { anio: String(st.anio) });
       renderSummary();
     } catch (e) { if (isPrivateOpen()) toast(e.message, true); }
   }
@@ -490,7 +401,7 @@ var Contab = (function () {
     if (!isPrivateOpen()) return;
     if (!st.config) $('accConfigLists').innerHTML = '<p class="muted">Cargando…</p>';
     try {
-      st.config = (await api('accConfig', { token: getToken() })).conceptos;
+      st.config = (await api('accConfig')).conceptos;
       renderConfig();
     } catch (e) { if (isPrivateOpen()) toast(e.message, true); }
   }
@@ -558,7 +469,7 @@ var Contab = (function () {
       var id = b.closest('form').dataset.id;
       if (!confirm('¿Borrar el precio que empieza en ' + mesLabel(b.dataset.delprice) + '?')) return;
       try {
-        await api('accDeletePrecio', { token: getToken(), id: id, desde: b.dataset.delprice });
+        await api('accDeletePrecio', { id: id, desde: b.dataset.delprice });
         toast('Precio borrado');
         await afterConfigChange();
       } catch (err) { toast(err.message, true); }
@@ -571,16 +482,16 @@ var Contab = (function () {
     btn.disabled = true;
     try {
       if (f.dataset.new) {
-        await api('accSaveConcepto', { token: getToken(), concepto: { tipo: f.dataset.new, nombre: f.nombre.value, precio: f.precio.value } });
+        await api('accSaveConcepto', { concepto: { tipo: f.dataset.new, nombre: f.nombre.value, precio: f.precio.value } });
         toast('Añadido');
       } else {
         var c = st.config.filter(function (x) { return x.id === f.dataset.id; })[0];
         if (f.nombre.value.trim() !== c.nombre || f.archivado.checked !== c.archivado) {
-          await api('accSaveConcepto', { token: getToken(), concepto: { id: c.id, nombre: f.nombre.value, archivado: f.archivado.checked } });
+          await api('accSaveConcepto', { concepto: { id: c.id, nombre: f.nombre.value, archivado: f.archivado.checked } });
         }
         if (f.precio.value.trim()) {
           if (!f.desde.value) throw new Error('Elige desde qué mes vale el precio');
-          await api('accSetPrecio', { token: getToken(), id: c.id, precio: f.precio.value, desde: f.desde.value });
+          await api('accSetPrecio', { id: c.id, precio: f.precio.value, desde: f.desde.value });
         }
         toast('Guardado');
       }
@@ -604,7 +515,6 @@ var Contab = (function () {
   return {
     init: init,
     onShowAdmin: onShowAdmin,
-    onLocked: function () { if (getToken() || !$('accPrivate').classList.contains('hidden')) { lock(); toast('La sesión de administración ha caducado', true); } },
-    reset: function () { clearToken(); st.summary = st.config = null; }
+    reset: function () { initPromise = null; shownMonth = null; st.summary = st.config = null; st.movs = []; }
   };
 })();

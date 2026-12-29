@@ -1,7 +1,9 @@
-// Código común del panel: sesión de Google, llamadas al backend, avisos, pestañas e imágenes.
+// Código común del panel: acceso (Google, o rol coach/boss con contraseña), llamadas al backend, avisos, pestañas e imágenes.
 
-var token = sessionStorage.getItem('ohanaToken');
-var isOwner = false;
+var session = localStorage.getItem('ohanaSession');  // acceso por rol: dura 30 días en este dispositivo
+var googleToken = sessionStorage.getItem('ohanaToken'); // acceso con Google: dura 1 hora
+var isBoss = false;
+var ROL_NOMBRE = { coach: 'Coach', boss: 'Boss' };
 var today = isoDate(new Date());
 var $ = function (id) { return document.getElementById(id); };
 
@@ -30,7 +32,7 @@ function longDate(s) {
 }
 
 async function api(action, extra) {
-  var body = Object.assign({ action: action, idToken: token }, extra || {});
+  var body = Object.assign({ action: action }, googleToken ? { idToken: googleToken } : { session: session }, extra || {});
   var res = await fetch(OHANA_CONFIG.API_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // evita preflight CORS
@@ -38,8 +40,7 @@ async function api(action, extra) {
   });
   var d = await res.json();
   if (!d.ok) {
-    if (d.auth) signOut(d.error);
-    if (d.accLocked && window.Contab) Contab.onLocked();
+    if (d.auth && action !== 'login') signOut(d.error);
     throw new Error(d.error || 'Error');
   }
   return d;
@@ -67,26 +68,55 @@ async function run(btn, label, fn, okMsg) {
 /* ---------- Sesión ---------- */
 
 function initGoogle() {
+  if (!OHANA_CONFIG.CLIENT_ID) return;
   if (!window.google || !google.accounts) { setTimeout(initGoogle, 200); return; }
-  google.accounts.id.initialize({ client_id: OHANA_CONFIG.CLIENT_ID, callback: onCredential, auto_select: true });
+  google.accounts.id.initialize({ client_id: OHANA_CONFIG.CLIENT_ID, callback: onCredential });
   google.accounts.id.renderButton($('gbtn'), { theme: 'filled_black', size: 'large', text: 'signin_with', locale: 'es' });
-  if (!token) google.accounts.id.prompt();
 }
 
 function onCredential(resp) {
-  token = resp.credential;
-  sessionStorage.setItem('ohanaToken', token);
+  googleToken = resp.credential;
+  sessionStorage.setItem('ohanaToken', googleToken);
+  session = null;
+  localStorage.removeItem('ohanaSession');
   start();
 }
 
+$('loginRol').value = localStorage.getItem('ohanaRol') || 'coach';
+
+$('loginForm').onsubmit = async function (e) {
+  e.preventDefault();
+  var btn = this.querySelector('button[type=submit]');
+  btn.disabled = true;
+  btn.textContent = 'Entrando…';
+  try {
+    var r = await api('login', { rol: $('loginRol').value, password: $('loginPass').value });
+    session = r.session;
+    localStorage.setItem('ohanaSession', session);
+    googleToken = null;
+    sessionStorage.removeItem('ohanaToken');
+    localStorage.setItem('ohanaRol', r.rol);
+    $('loginPass').value = '';
+    await start();
+  } catch (err) {
+    toast(err.message, true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Entrar';
+  }
+};
+
 function signOut(reason) {
-  token = null;
+  session = null;
+  googleToken = null;
+  isBoss = false;
+  localStorage.removeItem('ohanaSession');
   sessionStorage.removeItem('ohanaToken');
+  if (window.google && google.accounts) google.accounts.id.disableAutoSelect();
   $('app').classList.add('hidden');
   $('login').classList.remove('hidden');
   $('logout').classList.add('hidden');
   $('who').textContent = '';
-  if (window.google && google.accounts) google.accounts.id.disableAutoSelect();
   tabsLoaded = {};
   if (window.Contab) Contab.reset();
   if (reason) toast(reason, true);
@@ -95,13 +125,14 @@ function signOut(reason) {
 async function start() {
   try {
     var me = await api('whoami');
-    isOwner = me.isOwner;
-    $('who').textContent = me.email;
+    isBoss = me.rol === 'boss';
+    $('who').textContent = (me.email ? me.email + ' · ' : '') + (ROL_NOMBRE[me.rol] || me.rol);
+    document.querySelector('.tabs [data-tab=admin]').classList.toggle('hidden', !isBoss);
     $('login').classList.add('hidden');
     $('app').classList.remove('hidden');
     $('logout').classList.remove('hidden');
     showTab(localStorage.getItem('ohanaTab') || 'contab');
-    loadAdmins();
+    if (isBoss) loadAdmins();
   } catch (e) {
     toast(e.message, true);
   }
@@ -113,7 +144,7 @@ $('logout').onclick = function () { signOut(); };
 
 var tabsLoaded = {};
 function showTab(name) {
-  if (['tvs', 'contab', 'admin'].indexOf(name) < 0) name = 'contab';
+  if (['tvs', 'contab', 'admin'].indexOf(name) < 0 || (name === 'admin' && !isBoss)) name = 'contab';
   localStorage.setItem('ohanaTab', name);
   document.querySelectorAll('.tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === name); });
   $('tabTvs').classList.toggle('hidden', name !== 'tvs');
@@ -161,6 +192,7 @@ function imagePicker(inputId, previewId, key, saveBtnId) {
     } catch (e) { toast(e.message, true); }
   };
 }
+
 /* ---------- Cuentas ---------- */
 
 async function loadAdmins() {
@@ -169,10 +201,10 @@ async function loadAdmins() {
     var html = '<div class="admin-row"><span>' + esc(d.owner) + '</span><span class="muted">propietario</span></div>';
     d.admins.forEach(function (a) {
       html += '<div class="admin-row"><span>' + esc(a) + '</span>' +
-        (isOwner ? '<button class="small danger" data-rm="' + esc(a) + '">Quitar</button>' : '') + '</div>';
+        (isBoss ? '<button class="small danger" data-rm="' + esc(a) + '">Quitar</button>' : '') + '</div>';
     });
     $('admins').innerHTML = html;
-    $('addAdminForm').classList.toggle('hidden', !isOwner);
+    $('addAdminForm').classList.toggle('hidden', !isBoss);
   } catch (e) { $('admins').textContent = e.message; }
 }
 
@@ -193,6 +225,22 @@ $('addAdminForm').onsubmit = async function (e) {
   } catch (err) { toast(err.message, true); }
 };
 
+/* ---------- Contraseñas de acceso (solo boss) ---------- */
+
+$('rolePassForm').onsubmit = async function (e) {
+  e.preventDefault();
+  var rol = $('rpRol').value, a = $('rpPass1').value, b = $('rpPass2').value;
+  if (a.length < 6) { toast('Mínimo 6 caracteres', true); return; }
+  if (a !== b) { toast('Las contraseñas no coinciden', true); return; }
+  if (!confirm('¿Cambiar la contraseña de ' + ROL_NOMBRE[rol] + '? Quien esté dentro como ' + ROL_NOMBRE[rol] + ' tendrá que volver a entrar.')) return;
+  try {
+    var r = await api('setRolePassword', { rol: rol, nueva: a });
+    if (r.session) { session = r.session; localStorage.setItem('ohanaSession', session); }
+    $('rpPass1').value = $('rpPass2').value = '';
+    toast('Contraseña de ' + ROL_NOMBRE[rol] + ' cambiada');
+  } catch (err) { toast(err.message, true); }
+};
+
 /* ---------- Arranque (se llama desde index.html cuando ya están cargados todos los scripts) ---------- */
 
 function startApp() {
@@ -203,10 +251,10 @@ function startApp() {
     document.querySelector('header h1').appendChild(tag);
     document.title += ' · ' + OHANA_CONFIG.ENTORNO;
   }
-  if (!OHANA_CONFIG.API_URL || !OHANA_CONFIG.CLIENT_ID) {
-    $('login').innerHTML = '<h2>Falta configuración</h2><p class="muted">Rellena API_URL y CLIENT_ID en config.js.</p>';
+  if (!OHANA_CONFIG.API_URL) {
+    $('login').innerHTML = '<h2>Falta configuración</h2><p class="muted">Rellena API_URL en config.js.</p>';
     return;
   }
   initGoogle();
-  if (token) start();
+  if (session || googleToken) start();
 }
