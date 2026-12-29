@@ -4,9 +4,9 @@ Panel de administración del gimnasio (móvil): gestión de las TVs, tarifas de 
 Se publica con GitHub Pages desde la rama `main`, carpeta raíz.
 
 - El backend (Google Apps Script) está en el repositorio `ohana-tv`, carpeta `apps-script/`.
-- `config.js` indica a qué backend se conecta. Ahora apunta al proyecto de **PRUEBA**
-  (la etiqueta «PRUEBA» aparece junto al logo). En el cambio definitivo se pondrá la URL
-  de producción y se quitará `ENTORNO`.
+- Dirección: `https://admin.ohanabearbox.es` (archivo `CNAME`; en IONOS, CNAME `admin` → `soler5.github.io`).
+- `config.js` indica a qué backend se conecta: el de producción. Para probar contra el proyecto
+  de prueba, cambia `API_URL` por la URL `/exec` de «Ohana PRUEBA» y pon `ENTORNO: 'PRUEBA'`.
 - Las TVs siguen en `https://tv.ohanabearbox.es` (repositorio `ohana-tv`).
 
 ```
