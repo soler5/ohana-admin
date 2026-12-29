@@ -100,7 +100,7 @@ async function start() {
     $('login').classList.add('hidden');
     $('app').classList.remove('hidden');
     $('logout').classList.remove('hidden');
-    showTab(localStorage.getItem('ohanaTab') || 'tvs');
+    showTab(localStorage.getItem('ohanaTab') || 'contab');
     loadAdmins();
   } catch (e) {
     toast(e.message, true);
@@ -113,11 +113,13 @@ $('logout').onclick = function () { signOut(); };
 
 var tabsLoaded = {};
 function showTab(name) {
-  if (['tvs', 'contab'].indexOf(name) < 0) name = 'tvs';
+  if (['tvs', 'contab', 'admin'].indexOf(name) < 0) name = 'contab';
   localStorage.setItem('ohanaTab', name);
   document.querySelectorAll('.tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === name); });
   $('tabTvs').classList.toggle('hidden', name !== 'tvs');
   $('tabContab').classList.toggle('hidden', name !== 'contab');
+  $('tabAdmin').classList.toggle('hidden', name !== 'admin');
+  if (name === 'admin' && window.Contab) Contab.onShowAdmin();
   if (!tabsLoaded[name]) {
     tabsLoaded[name] = true;
     (name === 'tvs' ? loadTvs : Contab.init)().catch(function (e) { tabsLoaded[name] = false; toast(e.message, true); });

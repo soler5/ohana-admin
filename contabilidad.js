@@ -1,6 +1,6 @@
-// Pestaña Contabilidad.
-// - Vista del mes (coaches incluidos): apuntar atletas de cuotas, drop y merch & drinks.
-// - Resumen y configuración: solo con la contraseña de contabilidad (la comprueba el servidor).
+// Pestañas «Tarifas de atletas» y «Administración».
+// - Tarifas de atletas (coaches incluidos): apuntar atletas de cuotas, drop y merch & drinks por mes.
+// - Administración: resumen y configuración, solo con la contraseña de administración (la comprueba el servidor).
 
 var Contab = (function () {
   var MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
@@ -30,7 +30,7 @@ var Contab = (function () {
     return MESES_LARGO[+p[1] - 1] + ' ' + p[0];
   }
 
-  /* ---------- Sesión de contabilidad (token del servidor, 30 min) ---------- */
+  /* ---------- Sesión de administración (token del servidor, 30 min) ---------- */
 
   function getToken() {
     var t = sessionStorage.getItem('accToken');
@@ -48,7 +48,13 @@ var Contab = (function () {
 
   /* ---------- Carga ---------- */
 
-  async function init() {
+  // Las dos pestañas comparten datos: se cargan una sola vez.
+  var initPromise = null;
+  function init() {
+    if (!initPromise) initPromise = doInit().catch(function (e) { initPromise = null; throw e; });
+    return initPromise;
+  }
+  async function doInit() {
     var d = await api('accCatalog');
     st.conceptos = d.conceptos;
     st.tienePassword = d.tienePassword;
@@ -58,6 +64,10 @@ var Contab = (function () {
     renderLock();
     await loadMonth();
     if (getToken()) showPrivate();
+  }
+
+  function onShowAdmin() {
+    if (initPromise && isPrivateOpen() && !st.summary && st.vista === 'resumen') loadSummary();
   }
 
   async function loadMonth() {
@@ -72,13 +82,17 @@ var Contab = (function () {
 
   /* ---------- Año, meses y apartados ---------- */
 
+  // El periodo es el mismo en las dos pestañas (cada una tiene su selector).
   function renderYear() {
-    $('accYear').textContent = st.anio;
     var cur = now.getFullYear() === st.anio ? now.getMonth() + 1 : 0;
-    $('accMonths').innerHTML = MESES.map(function (m, i) {
+    var html = MESES.map(function (m, i) {
       var cls = (i + 1 === st.mes ? 'on' : '') + (i + 1 === cur ? ' cur' : '');
       return '<button type="button" data-m="' + (i + 1) + '" class="' + cls + '">' + m + '</button>';
     }).join('');
+    ['acc', 'adm'].forEach(function (p) {
+      $(p + 'Year').textContent = st.anio;
+      $(p + 'Months').innerHTML = html;
+    });
   }
 
   function selectMonth(anio, mes) {
@@ -93,12 +107,14 @@ var Contab = (function () {
     }
   }
 
-  $('accMonths').onclick = function (e) {
-    var b = e.target.closest('button[data-m]');
-    if (b) selectMonth(st.anio, +b.dataset.m);
-  };
-  $('accPrevYear').onclick = function () { selectMonth(st.anio - 1, st.mes); };
-  $('accNextYear').onclick = function () { selectMonth(st.anio + 1, st.mes); };
+  ['acc', 'adm'].forEach(function (p) {
+    $(p + 'Months').onclick = function (e) {
+      var b = e.target.closest('button[data-m]');
+      if (b) selectMonth(st.anio, +b.dataset.m);
+    };
+    $(p + 'PrevYear').onclick = function () { selectMonth(st.anio - 1, st.mes); };
+    $(p + 'NextYear').onclick = function () { selectMonth(st.anio + 1, st.mes); };
+  });
 
   function renderTipos() {
     document.querySelectorAll('#accTipos button').forEach(function (b) {
@@ -255,9 +271,9 @@ var Contab = (function () {
     $('accUnlockForm').classList.toggle('hidden', crear);
     $('accCreatePassForm').classList.toggle('hidden', !crear || !isOwner);
     $('accLockMsg').textContent = crear
-      ? (isOwner ? 'Todavía no hay contraseña de contabilidad. Créala para proteger totales, gráficas, tarifas y precios.'
-        : 'Todavía no hay contraseña de contabilidad. El propietario debe crearla.')
-      : 'Totales, gráficas, tarifas y precios. Necesita la contraseña de contabilidad.';
+      ? (isOwner ? 'Todavía no hay contraseña de administración. Créala para proteger totales, gráficas, tarifas y precios.'
+        : 'Todavía no hay contraseña de administración. El propietario debe crearla.')
+      : 'Totales, gráficas, tarifas y precios. Necesita la contraseña de administración.';
   }
 
   function isPrivateOpen() { return !!getToken(); }
@@ -317,7 +333,6 @@ var Contab = (function () {
   function showPrivate() {
     renderLock();
     showVista(st.vista);
-    $('accPrivate').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   function showVista(v) {
@@ -573,7 +588,8 @@ var Contab = (function () {
 
   return {
     init: init,
-    onLocked: function () { if (getToken() || !$('accPrivate').classList.contains('hidden')) { lock(); toast('La sesión de contabilidad ha caducado', true); } },
+    onShowAdmin: onShowAdmin,
+    onLocked: function () { if (getToken() || !$('accPrivate').classList.contains('hidden')) { lock(); toast('La sesión de administración ha caducado', true); } },
     reset: function () { clearToken(); st.summary = st.config = null; }
   };
 })();

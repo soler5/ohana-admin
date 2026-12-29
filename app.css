@@ -50,11 +50,13 @@
 
 /* ---------- Pestañas principales ---------- */
 .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
-.tabs button { flex: 1; font-weight: 600; background: #fff; }
+.tabs button { flex: 1; font-weight: 600; background: #fff; padding: 10px 4px; font-size: 14px; white-space: nowrap; }
 .tabs button.on { background: var(--ink); border-color: var(--ink); color: #fff; }
 .card { box-shadow: 0 2px 8px rgba(20,20,40,.06); border: 1px solid #e6e6ec; }
 
-/* ---------- Contabilidad ---------- */
+/* ---------- Tarifas de atletas y Administración ---------- */
+#tabAdmin { --tc: var(--c-cuota); --tc-soft: var(--c-cuota-soft); }
+.admperiod .months { margin-bottom: 0; }
 select { width: 100%; padding: 10px; font-size: 16px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); }
 input[type=search], input[type=password] { width: 100%; padding: 10px; font-size: 16px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); }
 
@@ -163,7 +165,9 @@ table.det tr.zero td { color: #a5a5ae; }
 /* ---------- Ordenador: todo el ancho ---------- */
 @media (min-width: 900px) {
   main { max-width: 1320px; padding: 18px 24px; }
-  .tabs { max-width: 420px; }
+  .tabs { max-width: 640px; }
+  .admperiod { display: flex; align-items: center; gap: 24px; }
+  .admperiod .months { flex: 1; grid-template-columns: repeat(12, 1fr); margin: 0; }
   .tvgrid:not(.hidden) { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; align-items: start; }
   .tvgrid .card { margin-bottom: 16px; }
   .accgrid { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 16px; align-items: start; }
