@@ -115,14 +115,16 @@
       <div class="accgrid">
         <!-- Columna izquierda: periodo y alta (la usan también los coaches) -->
         <div class="accside">
-          <section class="card mod" id="accPeriodCard">
-            <div class="modhead"><span class="ico">📅</span><div><h2>Periodo</h2><small>Elige año, mes y apartado</small></div></div>
-            <div class="yearnav">
-              <button type="button" id="accPrevYear" aria-label="Año anterior">‹</button>
-              <b id="accYear"></b>
-              <button type="button" id="accNextYear" aria-label="Año siguiente">›</button>
+          <section class="card periodcard" id="accPeriodCard">
+            <div class="daynav monthnav">
+              <button type="button" id="accPrevMonth" aria-label="Mes anterior">‹</button>
+              <label class="datepick">
+                <span id="accMonthTitle"></span>
+                <input type="month" id="accMonthPick" aria-label="Elegir mes">
+              </label>
+              <button type="button" id="accNextMonth" aria-label="Mes siguiente">›</button>
+              <button type="button" id="accNowMonth" class="nowbtn hidden">Este mes</button>
             </div>
-            <div class="months" id="accMonths"></div>
             <div class="seg tiposeg" id="accTipos">
               <button type="button" data-tipo="cuota">Cuotas <span></span></button>
               <button type="button" data-tipo="drop">Drop <span></span></button>
@@ -178,15 +180,16 @@
 
       <!-- Zona protegida -->
       <div id="accPrivate" class="hidden">
-        <section class="card mod" id="admPeriodCard">
-          <div class="admperiod">
-            <div class="yearnav">
-              <button type="button" id="admPrevYear" aria-label="Año anterior">‹</button>
-              <b id="admYear"></b>
-              <button type="button" id="admNextYear" aria-label="Año siguiente">›</button>
+        <section class="card periodcard" id="admPeriodCard">
+          <div class="daynav monthnav">
+              <button type="button" id="admPrevMonth" aria-label="Mes anterior">‹</button>
+              <label class="datepick">
+                <span id="admMonthTitle"></span>
+                <input type="month" id="admMonthPick" aria-label="Elegir mes">
+              </label>
+              <button type="button" id="admNextMonth" aria-label="Mes siguiente">›</button>
+              <button type="button" id="admNowMonth" class="nowbtn hidden">Este mes</button>
             </div>
-            <div class="months" id="admMonths"></div>
-          </div>
         </section>
         <div class="privhead">
           <div class="seg" id="accPrivTabs">

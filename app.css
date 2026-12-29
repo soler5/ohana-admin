@@ -56,7 +56,10 @@
 
 /* ---------- Tarifas de atletas y Administración ---------- */
 #tabAdmin { --tc: var(--c-cuota); --tc-soft: var(--c-cuota-soft); }
-.admperiod .months { margin-bottom: 0; }
+.periodcard { padding: 10px; }
+.periodcard .tiposeg { margin-top: 10px; }
+.monthnav .nowbtn { font-size: 14px; padding: 9px 12px; }
+#admPeriodCard { max-width: 560px; }
 select { width: 100%; padding: 10px; font-size: 16px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); }
 input[type=search], input[type=password] { width: 100%; padding: 10px; font-size: 16px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); }
 
@@ -77,13 +80,6 @@ input[type=search], input[type=password] { width: 100%; padding: 10px; font-size
 .tipocard { border-top: 4px solid var(--tc); }
 .tipocard .modhead { background: var(--tc-soft); }
 
-.yearnav { display: flex; align-items: center; justify-content: center; gap: 18px; }
-.yearnav b { font-size: 18px; min-width: 60px; text-align: center; }
-.yearnav button { padding: 4px 14px; font-size: 20px; }
-.months { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin: 10px 0 12px; }
-.months button { padding: 8px 0; font-size: 14px; }
-.months button.cur { border-color: var(--ink); font-weight: 700; }
-.months button.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
 .seg { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fff; }
 .seg button { flex: 1; border: 0; border-radius: 0; padding: 9px 4px; font-size: 14px; }
 .seg button + button { border-left: 1px solid var(--line); }
@@ -166,8 +162,6 @@ table.det tr.zero td { color: #a5a5ae; }
 @media (min-width: 900px) {
   main { max-width: 1320px; padding: 18px 24px; }
   .tabs { max-width: 640px; }
-  .admperiod { display: flex; align-items: center; gap: 24px; }
-  .admperiod .months { flex: 1; grid-template-columns: repeat(12, 1fr); margin: 0; }
   .tvgrid:not(.hidden) { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; align-items: start; }
   .tvgrid .card { margin-bottom: 16px; }
   .accgrid { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 16px; align-items: start; }

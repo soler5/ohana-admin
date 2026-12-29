@@ -82,16 +82,15 @@ var Contab = (function () {
 
   /* ---------- Año, meses y apartados ---------- */
 
-  // El periodo es el mismo en las dos pestañas (cada una tiene su selector).
+  // El periodo es el mismo en las dos pestañas (cada una tiene su selector ‹ mes ›).
   function renderYear() {
-    var cur = now.getFullYear() === st.anio ? now.getMonth() + 1 : 0;
-    var html = MESES.map(function (m, i) {
-      var cls = (i + 1 === st.mes ? 'on' : '') + (i + 1 === cur ? ' cur' : '');
-      return '<button type="button" data-m="' + (i + 1) + '" class="' + cls + '">' + m + '</button>';
-    }).join('');
+    var esHoy = st.anio === now.getFullYear() && st.mes === now.getMonth() + 1;
+    var nombre = MESES_LARGO[st.mes - 1];
+    var html = (esHoy ? '<b>Este mes</b> · ' : '') + nombre.charAt(0).toUpperCase() + nombre.slice(1) + ' ' + st.anio;
     ['acc', 'adm'].forEach(function (p) {
-      $(p + 'Year').textContent = st.anio;
-      $(p + 'Months').innerHTML = html;
+      $(p + 'MonthTitle').innerHTML = html;
+      $(p + 'MonthPick').value = curKey();
+      $(p + 'NowMonth').classList.toggle('hidden', esHoy);
     });
   }
 
@@ -107,13 +106,18 @@ var Contab = (function () {
     }
   }
 
+  function moveMonth(delta) {
+    var d = new Date(st.anio, st.mes - 1 + delta, 1);
+    selectMonth(d.getFullYear(), d.getMonth() + 1);
+  }
   ['acc', 'adm'].forEach(function (p) {
-    $(p + 'Months').onclick = function (e) {
-      var b = e.target.closest('button[data-m]');
-      if (b) selectMonth(st.anio, +b.dataset.m);
+    $(p + 'PrevMonth').onclick = function () { moveMonth(-1); };
+    $(p + 'NextMonth').onclick = function () { moveMonth(1); };
+    $(p + 'NowMonth').onclick = function () { selectMonth(now.getFullYear(), now.getMonth() + 1); };
+    $(p + 'MonthPick').onchange = function () {
+      var v = this.value.split('-');
+      if (v.length === 2) selectMonth(+v[0], +v[1]);
     };
-    $(p + 'PrevYear').onclick = function () { selectMonth(st.anio - 1, st.mes); };
-    $(p + 'NextYear').onclick = function () { selectMonth(st.anio + 1, st.mes); };
   });
 
   function renderTipos() {
