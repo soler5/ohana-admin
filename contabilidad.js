@@ -85,6 +85,7 @@ var Contab = (function () {
     st.anio = anio;
     st.mes = mes;
     renderYear();
+    renderTipos();
     loadMonth().catch(function (e) { toast(e.message, true); });
     if (isPrivateOpen()) {
       if (st.summary && st.summary.anio === String(anio)) renderSummary();
@@ -105,6 +106,11 @@ var Contab = (function () {
       b.classList.toggle('on', b.dataset.tipo === st.tipo);
       b.querySelector('span').textContent = n ? '(' + n + ')' : '';
     });
+    $('tabContab').dataset.tipo = st.tipo;
+    var mes = MESES_LARGO[st.mes - 1] + ' ' + st.anio;
+    $('accAddTitle').textContent = 'Apuntar en ' + TIPOS[st.tipo];
+    $('accAddSub').textContent = mes;
+    $('accListTitle').textContent = TIPOS[st.tipo] + ' · ' + mes;
   }
 
   $('accTipos').onclick = function (e) {
@@ -153,7 +159,7 @@ var Contab = (function () {
       toast(nombre + ' añadido a ' + MESES_LARGO[st.mes - 1]);
       $('accNombre').value = '';
       $('accTalla').value = '';
-      $('accActivo').checked = true;
+      $('accActivo').checked = false;
       $('accNombre').focus();
       await loadMonth();
       refreshSummarySoon();
@@ -183,8 +189,9 @@ var Contab = (function () {
     $('accList').innerHTML = list.map(function (m) {
       var n = all.indexOf(m) + 1;
       return '<div class="item' + (!merch && !m.activo ? ' off' : '') + '" data-id="' + esc(m.id) + '">' +
-        '<div class="nm"><b data-act="rename">' + esc(m.nombre) + '</b><span>N.º ' + n +
-        (merch && m.talla ? ' · Talla ' + esc(m.talla) : '') + '</span></div>' +
+        '<span class="num">' + n + '</span>' +
+        '<div class="nm"><b data-act="rename" title="Toca para corregir el nombre">' + esc(m.nombre) + '</b>' +
+        (merch ? '<span>' + (m.talla ? 'Talla ' + esc(m.talla) : 'Sin talla') + '</span>' : '<span>' + (m.activo ? 'Activo' : 'No activo') + '</span>') + '</div>' +
         '<select data-act="concepto" aria-label="' + (merch ? 'Producto' : 'Tarifa') + '">' + options(st.tipo, m.conceptoId) + '</select>' +
         (merch ? '' : '<input type="checkbox" data-act="activo" title="Activo en Wodbuster" aria-label="Activo en Wodbuster"' + (m.activo ? ' checked' : '') + '>') +
         '<button type="button" class="small danger" data-act="del" aria-label="Borrar">✕</button></div>';
@@ -358,35 +365,49 @@ var Contab = (function () {
     var nombreMes = MESES_LARGO[st.mes - 1];
     var max = Math.max.apply(null, s.meses.map(function (x) { return x.total; })) || 1;
 
-    var html = '<div class="viz">';
-    html += '<div class="kpis">' +
-      kpi('Total ' + s.anio, eur.format(s.total), '') +
-      kpi('Total ' + nombreMes, eur.format(mm.total), st.mes > 1 ? delta(mm.total, prev) : '') +
-      kpi('Atletas con cuota', mm.n.cuota, mm.activos + ' activos (cuotas y drop)') +
-      kpi('Drop y merch', mm.n.drop + ' drop · ' + mm.n.merch + ' ventas', '', true) +
+    function card(ico, title, sub, body, cls) {
+      return '<section class="card mod ' + (cls || '') + '"><div class="modhead"><span class="ico">' + ico + '</span><div><h2>' + title +
+        '</h2>' + (sub ? '<small>' + sub + '</small>' : '') + '</div></div><div>' + body + '</div></section>';
+    }
+    var html = '<div class="sgrid">';
+    html += '<div class="kpis span3">' +
+      kpi('Total ' + nombreMes, eur.format(mm.total), st.mes > 1 ? delta(mm.total, prev) : '', false, true) +
+      kpi('Total ' + s.anio, eur.format(s.total), 'hasta ahora') +
+      kpi('Atletas con cuota', mm.n.cuota, mm.activos + ' activos en Wodbuster (cuotas y drop)') +
+      kpi('Drop y merch', mm.n.drop + ' drop · ' + mm.n.merch + ' ventas', eur.format(mm.porTipo.drop + mm.porTipo.merch), true) +
       '</div>';
 
     // Barras apiladas por mes
-    html += '<div class="legend"><span><i style="background:var(--s-cuota)"></i>Cuotas</span>' +
-      '<span><i style="background:var(--s-drop)"></i>Drop</span><span><i style="background:var(--s-merch)"></i>Merch &amp; Drinks</span>' +
+    var chart = '<div class="legend"><span><i style="background:var(--c-cuota)"></i>Cuotas</span>' +
+      '<span><i style="background:var(--c-drop)"></i>Drop</span><span><i style="background:var(--c-merch)"></i>Merch &amp; Drinks</span>' +
       '<span>· máx. ' + eur.format(max) + '</span></div>';
-    html += '<div class="bars" id="accBars">' + s.meses.map(function (x, i) {
+    chart += '<div class="bars" id="accBars">' + s.meses.map(function (x, i) {
       function seg(t) {
         var h = x.porTipo[t] / max * 100;
-        return h > 0 ? '<div class="seg-b" style="height:calc(' + h.toFixed(2) + '% - 2px);background:var(--s-' + t + ')"></div>' : '';
+        return h > 0 ? '<div class="seg-b" style="height:calc(' + h.toFixed(2) + '% - 2px);background:var(--c-' + t + ')"></div>' : '';
       }
       return '<div class="bar' + (i + 1 === st.mes ? ' sel' : '') + '" data-m="' + (i + 1) + '" role="button" aria-label="' +
         MESES_LARGO[i] + ': ' + eur.format(x.total) + '">' + seg('cuota') + seg('drop') + seg('merch') + '</div>';
     }).join('') + '</div>';
-    html += '<div class="barlabels">' + MESES.map(function (m, i) {
-      return '<span class="' + (i + 1 === st.mes ? 'sel' : '') + '">' + m.charAt(0) + '</span>';
+    chart += '<div class="barlabels">' + MESES.map(function (m, i) {
+      return '<span class="' + (i + 1 === st.mes ? 'sel' : '') + '"><span class="sh">' + m.charAt(0) + '</span><span class="lg">' + m + '</span></span>';
     }).join('') + '</div>';
+    html += card('📈', 'Ingresos por mes · ' + s.anio, 'Toca una barra para ver ese mes', chart, 'span2');
+
+    // Reparto de tarifas de cuotas
+    var cuotas = mm.conceptos.filter(function (c) { return c.tipo === 'cuota'; });
+    var maxN = Math.max.apply(null, cuotas.map(function (c) { return c.n; })) || 1;
+    html += card('👥', 'Atletas por tarifa', nombreMes, '<div class="dist">' + cuotas.map(function (c) {
+      return '<span>' + esc(c.nombre) + '</span><div class="track"><div class="fill" style="width:' + (c.n / maxN * 100).toFixed(1) +
+        '%' + (c.n ? '' : ';background:transparent') + '"></div></div><span class="v">' + c.n + '</span>';
+    }).join('') + '</div>');
 
     // Detalle del mes
+    var ICO = { cuota: '💳', drop: '🎟️', merch: '👕' };
     ['cuota', 'drop', 'merch'].forEach(function (t) {
       // En cuotas se ven todas las tarifas (también las de 0); en drop y merch solo lo vendido.
       var rows = mm.conceptos.filter(function (c) { return c.tipo === t && (t === 'cuota' || c.n > 0); });
-      html += '<h3>' + TIPOS[t] + ' · ' + nombreMes + '</h3><table class="det"><thead><tr><th>' +
+      var table = '<table class="det"><thead><tr><th>' +
         (t === 'merch' ? 'Producto' : 'Tarifa') + '</th><th class="n">' + (t === 'merch' ? 'Uds.' : 'Atletas') +
         '</th><th class="n">Precio</th><th class="n">Importe</th></tr></thead><tbody>' +
         rows.map(function (c) {
@@ -396,22 +417,15 @@ var Contab = (function () {
         (rows.length ? '' : '<tr class="zero"><td colspan="4">Nada este mes</td></tr>') +
         '<tr class="tot"><td>Total</td><td class="n">' + mm.n[t] + '</td><td></td><td class="n">' + eur.format(mm.porTipo[t]) + '</td></tr>' +
         '</tbody></table>';
+      html += card(ICO[t], '<span class="dot" style="background:var(--c-' + t + ')"></span>' + TIPOS[t], nombreMes + ' · ' + eur.format(mm.porTipo[t]), table);
     });
-
-    // Reparto de tarifas de cuotas
-    var cuotas = mm.conceptos.filter(function (c) { return c.tipo === 'cuota'; });
-    var maxN = Math.max.apply(null, cuotas.map(function (c) { return c.n; })) || 1;
-    html += '<h3>Atletas por tarifa · ' + nombreMes + '</h3><div class="dist">' + cuotas.map(function (c) {
-      return '<span>' + esc(c.nombre) + '</span><div class="track"><div class="fill" style="width:' + (c.n / maxN * 100).toFixed(1) +
-        '%' + (c.n ? '' : ';background:transparent') + '"></div></div><span class="v">' + c.n + '</span>';
-    }).join('') + '</div>';
 
     html += '</div>';
     $('accResumen').innerHTML = html;
   }
 
-  function kpi(label, value, sub, txt) {
-    return '<div class="kpi"><small>' + esc(label) + '</small><b' + (txt ? ' class="txt"' : '') + '>' + esc(value) + '</b>' + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</div>';
+  function kpi(label, value, sub, txt, hero) {
+    return '<div class="kpi' + (hero ? ' hero' : '') + '"><small>' + esc(label) + '</small><b' + (txt ? ' class="txt"' : '') + '>' + esc(value) + '</b>' + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</div>';
   }
 
   // Tocar o pasar por una barra: muestra el desglose y selecciona el mes.
@@ -462,7 +476,10 @@ var Contab = (function () {
   function renderConfig() {
     var html = '';
     ['cuota', 'drop', 'merch'].forEach(function (t) {
-      html += '<h3>' + (t === 'merch' ? 'Productos de Merch & Drinks' : 'Tarifas de ' + TIPOS[t].toLowerCase()) + '</h3><div class="cfg">';
+      html += '<section class="card mod"><div class="modhead"><span class="ico">' + { cuota: '💳', drop: '🎟️', merch: '👕' }[t] +
+        '</span><div><h2><span class="dot" style="background:var(--c-' + t + ')"></span>' +
+        (t === 'merch' ? 'Productos de Merch & Drinks' : 'Tarifas de ' + TIPOS[t].toLowerCase()) +
+        '</h2><small>Precio actual · Editar para cambiar nombre o precio</small></div></div><div class="cfg">';
       st.config.filter(function (c) { return c.tipo === t; }).forEach(function (c) {
         var futuros = c.precios.filter(function (h) { return h.desde > mesKey(now.getFullYear(), now.getMonth() + 1); });
         html += '<div class="item' + (c.archivado ? ' arch' : '') + '"><div class="nm"><b>' + esc(c.nombre) + '</b><span>' +
@@ -480,6 +497,7 @@ var Contab = (function () {
         html += '<div class="actions" style="margin-top:4px"><button type="button" class="small" data-add="' + t + '">+ Añadir ' +
           (t === 'merch' ? 'producto' : 'tarifa') + '</button></div>';
       }
+      html += '</section>';
     });
     $('accConfigLists').innerHTML = html;
   }
