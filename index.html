@@ -97,17 +97,6 @@
         </div>
       </section>
 
-      <section class="card">
-        <h2>Cuentas con acceso</h2>
-        <div id="admins" class="muted">Cargando…</div>
-        <form id="addAdminForm" class="hidden">
-          <label for="newAdmin">Añadir cuenta de Google</label>
-          <div class="row">
-            <input type="email" id="newAdmin" class="grow" required placeholder="alguien@gmail.com">
-            <button type="submit" class="primary">Añadir</button>
-          </div>
-        </form>
-      </section>
       </div>
     </div>
 
@@ -203,6 +192,18 @@
 
         <div id="accConfig" class="hidden">
           <div id="accConfigLists" class="sgrid cols3"></div>
+          <div class="sgrid cols2">
+          <section class="card mod">
+            <div class="modhead"><span class="ico">👤</span><div><h2>Cuentas con acceso</h2><small>Quién puede entrar en el panel. Solo el propietario puede añadir o quitar.</small></div></div>
+            <div id="admins" class="muted">Cargando…</div>
+            <form id="addAdminForm" class="hidden">
+              <label for="newAdmin">Añadir cuenta de Google</label>
+              <div class="row">
+                <input type="email" id="newAdmin" class="grow" required placeholder="alguien@gmail.com">
+                <button type="submit" class="primary">Añadir</button>
+              </div>
+            </form>
+          </section>
           <section class="card mod">
             <div class="modhead"><span class="ico">🔑</span><div><h2>Contraseña de administración</h2><small>Mínimo 6 caracteres</small></div></div>
             <form id="accChangePassForm" class="pwform">
@@ -211,6 +212,7 @@
               <button type="submit">Cambiar contraseña</button>
             </form>
           </section>
+          </div>
         </div>
       </div>
     </div>

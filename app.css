@@ -171,6 +171,8 @@ table.det tr.zero td { color: #a5a5ae; }
   .accgrid .card { margin-bottom: 16px; }
   .sgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
   .sgrid .span2 { grid-column: span 2; }
+  .sgrid.cols2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sgrid.cols2 .pwform { grid-template-columns: 1fr; }
   .sgrid .span3 { grid-column: 1 / -1; }
   .kpis { grid-template-columns: repeat(4, 1fr); gap: 12px; }
   .kpi b { font-size: 26px; }
@@ -183,3 +185,4 @@ table.det tr.zero td { color: #a5a5ae; }
 
 /* Etiqueta de entorno (p. ej. PRUEBA) */
 .envtag { margin-left: 8px; padding: 2px 8px; border-radius: 6px; background: #f2a600; color: #1d1d1f; font-size: 12px; font-weight: 700; vertical-align: middle; }
+#admins .admin-row:first-child { border-top: 0; padding-top: 0; }
