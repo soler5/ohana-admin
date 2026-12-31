@@ -27,6 +27,12 @@ var Contab = (function () {
 
   function mesKey(anio, mes) { return anio + '-' + pad(mes); }
   function curKey() { return mesKey(st.anio, st.mes); }
+  // Atletas que cuenta un apunte: la tarifa «Pareja» son dos; el resto, uno (igual que en el servidor).
+  function plazas(m) {
+    var c = concepto(m.conceptoId);
+    return m.tipo !== 'merch' && c && /pareja/i.test(c.nombre) ? 2 : 1;
+  }
+  function contar(list) { return list.reduce(function (s, m) { return s + plazas(m); }, 0); }
   function concepto(id) { return st.conceptos.filter(function (c) { return c.id === id; })[0]; }
   function mesLabel(key) {
     if (key === '2000-01') return 'siempre';
@@ -116,7 +122,7 @@ var Contab = (function () {
 
   function renderTipos() {
     document.querySelectorAll('#accTipos button').forEach(function (b) {
-      var n = st.movs.filter(function (m) { return m.tipo === b.dataset.tipo; }).length;
+      var n = contar(st.movs.filter(function (m) { return m.tipo === b.dataset.tipo; }));
       b.classList.toggle('on', b.dataset.tipo === st.tipo);
       b.querySelector('span').textContent = n ? '(' + n + ')' : '';
     });
@@ -193,9 +199,9 @@ var Contab = (function () {
     var all = st.movs.filter(function (m) { return m.tipo === st.tipo; });
     var list = all.filter(function (m) { return !q || m.nombre.toLowerCase().indexOf(q) >= 0; });
     var merch = st.tipo === 'merch';
-    var activos = all.filter(function (m) { return m.activo; }).length;
+    var activos = contar(all.filter(function (m) { return m.activo; }));
     $('accCount').textContent = merch ? all.length + ' ventas'
-      : all.length + ' atletas · ' + activos + ' activos';
+      : contar(all) + ' atletas · ' + activos + ' activos';
     if (!list.length) {
       $('accList').innerHTML = '<p class="muted empty">' + (all.length ? 'Nadie con ese nombre.' :
         'Aún no hay nadie apuntado en ' + TIPOS[st.tipo].toLowerCase() + ' de ' + MESES_LARGO[st.mes - 1] + '.') + '</p>';
@@ -314,8 +320,8 @@ var Contab = (function () {
     html += '<div class="kpis span3">' +
       kpi('Total ' + nombreMes, eur.format(mm.total), st.mes > 1 ? delta(mm.total, prev) : '', false, true) +
       kpi('Total ' + s.anio, eur.format(s.total), 'hasta ahora') +
-      kpi('Atletas con cuota', mm.n.cuota, mm.activos + ' activos en Wodbuster (cuotas y drop)') +
-      kpi('Drop y merch', mm.n.drop + ' drop · ' + mm.n.merch + ' ventas', eur.format(mm.porTipo.drop + mm.porTipo.merch), true) +
+      kpi('Atletas con cuota', mm.atletas.cuota, mm.activos + ' activos en Wodbuster (cuotas y drop)') +
+      kpi('Drop y merch', mm.atletas.drop + ' drop · ' + mm.n.merch + ' ventas', eur.format(mm.porTipo.drop + mm.porTipo.merch), true) +
       '</div>';
 
     // Barras apiladas por mes
@@ -337,10 +343,10 @@ var Contab = (function () {
 
     // Reparto de tarifas de cuotas
     var cuotas = mm.conceptos.filter(function (c) { return c.tipo === 'cuota'; });
-    var maxN = Math.max.apply(null, cuotas.map(function (c) { return c.n; })) || 1;
+    var maxN = Math.max.apply(null, cuotas.map(function (c) { return c.atletas; })) || 1;
     html += card('👥', 'Atletas por tarifa', nombreMes, '<div class="dist">' + cuotas.map(function (c) {
-      return '<span>' + esc(c.nombre) + '</span><div class="track"><div class="fill" style="width:' + (c.n / maxN * 100).toFixed(1) +
-        '%' + (c.n ? '' : ';background:transparent') + '"></div></div><span class="v">' + c.n + '</span>';
+      return '<span>' + esc(c.nombre) + '</span><div class="track"><div class="fill" style="width:' + (c.atletas / maxN * 100).toFixed(1) +
+        '%' + (c.atletas ? '' : ';background:transparent') + '"></div></div><span class="v">' + c.atletas + '</span>';
     }).join('') + '</div>');
 
     // Detalle del mes
@@ -352,11 +358,14 @@ var Contab = (function () {
         (t === 'merch' ? 'Producto' : 'Tarifa') + '</th><th class="n">' + (t === 'merch' ? 'Uds.' : 'Atletas') +
         '</th><th class="n">Precio</th><th class="n">Importe</th></tr></thead><tbody>' +
         rows.map(function (c) {
-          return '<tr class="' + (c.n ? '' : 'zero') + '"><td>' + esc(c.nombre) + '</td><td class="n">' + c.n + '</td><td class="n">' +
+          // En cuotas y drop se cuentan atletas (una pareja = 2); en merch, unidades.
+          var cant = t === 'merch' ? c.n : c.atletas;
+          var nota = cant !== c.n ? ' <small class="muted">(' + c.n + (c.n === 1 ? ' pareja' : ' parejas') + ')</small>' : '';
+          return '<tr class="' + (c.n ? '' : 'zero') + '"><td>' + esc(c.nombre) + nota + '</td><td class="n">' + cant + '</td><td class="n">' +
             eur.format(c.precio) + '</td><td class="n">' + eur.format(c.importe) + '</td></tr>';
         }).join('') +
         (rows.length ? '' : '<tr class="zero"><td colspan="4">Nada este mes</td></tr>') +
-        '<tr class="tot"><td>Total</td><td class="n">' + mm.n[t] + '</td><td></td><td class="n">' + eur.format(mm.porTipo[t]) + '</td></tr>' +
+        '<tr class="tot"><td>Total</td><td class="n">' + (t === 'merch' ? mm.n[t] : mm.atletas[t]) + '</td><td></td><td class="n">' + eur.format(mm.porTipo[t]) + '</td></tr>' +
         '</tbody></table>';
       html += card(ICO[t], '<span class="dot" style="background:var(--c-' + t + ')"></span>' + TIPOS[t], nombreMes + ' · ' + eur.format(mm.porTipo[t]), table);
     });
